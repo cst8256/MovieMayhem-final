@@ -18,11 +18,46 @@ namespace MovieMayhem.Pages.Movies
             _context = context;
         }
 
-        public IList<Movie> Movie { get;set; } = default!;
+        public IList<Movie> Movies { get;set; } = default!;
 
         public async Task OnGetAsync()
         {
-            Movie = await _context.Movies.ToListAsync();
+            Movies = await _context.Movies
+                .Include(m => m.Genre)
+                .ToListAsync();
+
+            switch (Request.Query["sort"])
+            {
+                case "title":
+                    Movies = Movies.OrderBy(m => m.Title).ToList();
+                    break;
+                case "director":
+                    Movies = Movies.OrderBy(m => m.Director).ToList();
+                    break;
+                case "year":
+                    Movies = Movies.OrderBy(m => m.Year).ToList();
+                    break;
+                case "genre":
+                    Movies = Movies.OrderBy(m => m.Genre.Name).ToList();
+                    break;
+            }           
+        }
+
+        public async Task<IActionResult> OnPostAsync(int? id)
+        {
+            if (id == null)
+            {
+                return NotFound();
+            }
+
+            var movie = await _context.Movies.FindAsync(id);
+            if (movie != null)
+            {
+                _context.Movies.Remove(movie);
+                await _context.SaveChangesAsync();
+            }
+
+            return RedirectToPage("./Index");
         }
     }
 }

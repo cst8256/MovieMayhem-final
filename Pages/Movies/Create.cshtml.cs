@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
 using MovieMayhem.DataAccess;
 
 namespace MovieMayhem.Pages.Movies
@@ -30,9 +31,21 @@ namespace MovieMayhem.Pages.Movies
         // For more information, see https://aka.ms/RazorPagesCRUD.
         public async Task<IActionResult> OnPostAsync()
         {
+            ModelState.Remove("Movie.Genre");
+
             if (!ModelState.IsValid)
             {
-                ViewData["GenreId"] = new SelectList(_context.Genres, "Id", "Name", Movie.GenreId);
+                ViewData["Genres"] = new SelectList(_context.Genres, "Id", "Name", Movie.GenreId);
+                return Page();
+            }
+
+            var exists = await _context.Movies.AnyAsync(m => m.Title == Movie.Title && m.Year == Movie.Year);
+
+            if (exists)
+            {
+                ModelState.AddModelError("Movie.Title", "This movie title/year already exists");
+                ModelState.AddModelError("Movie.Year", "This movie title/year already exists");
+                ViewData["Genres"] = new SelectList(_context.Genres, "Id", "Name", Movie.GenreId);
                 return Page();
             }
 
